@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>Controle de Frota - Completo</title>
+<style>
+body { font-family: Arial; margin:20px; background:#f4f6f9; }
+h1 { color:#1f2d3d; }
+.menu button { margin-right:10px; padding:8px; }
+.section { display:none; margin-top:20px; }
+input { padding:5px; margin:5px; }
+button { padding:6px; }
+table { border-collapse:collapse; width:100%; background:white; margin-top:10px;}
+th, td { border:1px solid #ddd; padding:8px; text-align:center; }
+th { background:#1f2d3d; color:white; }
+.alerta { color:red; font-weight:bold; }
+.ok { color:green; }
+.card { background:white; padding:15px; margin:10px 0; }
+</style>
+</head>
+<body>
+
+<h1>🚗 Sistema Controle de Frota</h1>
+
+<div class="menu">
+<button onclick="show('dashboard')">Dashboard</button>
+<button onclick="show('veiculos')">Veículos</button>
+<button onclick="show('motoristas')">Motoristas</button>
+<button onclick="show('abastecimento')">Abastecimento</button>
+<button onclick="show('manutencao')">Manutenção</button>
+</div>
+
+<!-- DASHBOARD -->
+<div id="dashboard" class="section">
+<div class="card" id="resumo"></div>
+</div>
+
+<!-- VEÍCULOS -->
+<div id="veiculos" class="section">
+<h2>Cadastrar Veículo</h2>
+<input id="placa" placeholder="Placa">
+<input id="modelo" placeholder="Modelo">
+<input id="km" type="number" placeholder="KM Atual">
+<input id="revisao" type="number" placeholder="KM Próx Revisão">
+<button onclick="addVeiculo()">Salvar</button>
+<table>
+<thead>
+<tr><th>Placa</th><th>Modelo</th><th>KM</th><th>Status</th></tr>
+</thead>
+<tbody id="listaVeiculos"></tbody>
+</table>
+</div>
+
+<!-- MOTORISTAS -->
+<div id="motoristas" class="section">
+<h2>Cadastrar Motorista</h2>
+<input id="nomeMotorista" placeholder="Nome">
+<input id="cnh" placeholder="CNH">
+<input id="vencimento" type="date">
+<button onclick="addMotorista()">Salvar</button>
+<table>
+<thead>
+<tr><th>Nome</th><th>CNH</th><th>Status</th></tr>
+</thead>
+<tbody id="listaMotoristas"></tbody>
+</table>
+</div>
+
+<!-- ABASTECIMENTO -->
+<div id="abastecimento" class="section">
+<h2>Lançar Abastecimento</h2>
+<input id="veicAbast" placeholder="Placa Veículo">
+<input id="valorAbast" type="number" placeholder="Valor">
+<input id="litrosAbast" type="number" placeholder="Litros">
+<button onclick="addAbastecimento()">Salvar</button>
+<table>
+<thead>
+<tr><th>Veículo</th><th>Valor</th><th>Litros</th></tr>
+</thead>
+<tbody id="listaAbastecimento"></tbody>
+</table>
+</div>
+
+<!-- MANUTENÇÃO -->
+<div id="manutencao" class="section">
+<h2>Lançar Manutenção</h2>
+<input id="veicManut" placeholder="Placa Veículo">
+<input id="valorManut" type="number" placeholder="Valor">
+<input id="servico" placeholder="Serviço">
+<button onclick="addManutencao()">Salvar</button>
+<table>
+<thead>
+<tr><th>Veículo</th><th>Serviço</th><th>Valor</th></tr>
+</thead>
+<tbody id="listaManutencao"></tbody>
+</table>
+</div>
+
+<script>
+
+let veiculos = JSON.parse(localStorage.getItem("veiculos")) || [];
+let motoristas = JSON.parse(localStorage.getItem("motoristas")) || [];
+let abastecimentos = JSON.parse(localStorage.getItem("abastecimentos")) || [];
+let manutencoes = JSON.parse(localStorage.getItem("manutencoes")) || [];
+
+function salvar(){
+localStorage.setItem("veiculos", JSON.stringify(veiculos));
+localStorage.setItem("motoristas", JSON.stringify(motoristas));
+localStorage.setItem("abastecimentos", JSON.stringify(abastecimentos));
+localStorage.setItem("manutencoes", JSON.stringify(manutencoes));
+}
+
+function show(id){
+document.querySelectorAll(".section").forEach(s=>s.style.display="none");
+document.getElementById(id).style.display="block";
+atualizarDashboard();
+}
+
+function addVeiculo(){
+let placa = placa.value;
+let modelo = modelo.value;
+let kmAtual = parseInt(km.value);
+let kmRev = parseInt(revisao.value);
+veiculos.push({placa, modelo, kmAtual, kmRev});
+salvar();
+listarVeiculos();
+}
+
+function listarVeiculos(){
+let html="";
+veiculos.forEach(v=>{
+let restante = v.kmRev - v.kmAtual;
+let status = restante<=0 ? "🚨 Vencida" :
+restante<=1000 ? "⚠ Próxima" : "OK";
+html+=`<tr><td>${v.placa}</td><td>${v.modelo}</td><td>${v.kmAtual}</td><td>${status}</td></tr>`;
+});
+listaVeiculos.innerHTML=html;
+}
+
+function addMotorista(){
+let nome = nomeMotorista.value;
+let cnhNum = cnh.value;
+let venc = new Date(vencimento.value);
+motoristas.push({nome, cnhNum, venc});
+salvar();
+listarMotoristas();
+}
+
+function listarMotoristas(){
+let hoje = new Date();
+let html="";
+motoristas.forEach(m=>{
+let dias = (m.venc - hoje)/(1000*60*60*24);
+let status = dias<=0 ? "🚨 Vencida" :
+dias<=30 ? "⚠ Vencendo" : "OK";
+html+=`<tr><td>${m.nome}</td><td>${m.cnhNum}</td><td>${status}</td></tr>`;
+});
+listaMotoristas.innerHTML=html;
+}
+
+function addAbastecimento(){
+let placa = veicAbast.value;
+let valor = parseFloat(valorAbast.value);
+let litros = parseFloat(litrosAbast.value);
+abastecimentos.push({placa, valor, litros});
+salvar();
+listarAbastecimento();
+}
+
+function listarAbastecimento(){
+let html="";
+abastecimentos.forEach(a=>{
+html+=`<tr><td>${a.placa}</td><td>${a.valor}</td><td>${a.litros}</td></tr>`;
+});
+listaAbastecimento.innerHTML=html;
+}
+
+function addManutencao(){
+let placa = veicManut.value;
+let valor = parseFloat(valorManut.value);
+let serv = servico.value;
+manutencoes.push({placa, valor, serv});
+salvar();
+listarManutencao();
+}
+
+function listarManutencao(){
+let html="";
+manutencoes.forEach(m=>{
+html+=`<tr><td>${m.placa}</td><td>${m.serv}</td><td>${m.valor}</td></tr>`;
+});
+listaManutencao.innerHTML=html;
+}
+
+function atualizarDashboard(){
+let totalComb = abastecimentos.reduce((s,a)=>s+a.valor,0);
+let totalMan = manutencoes.reduce((s,m)=>s+m.valor,0);
+resumo.innerHTML = `
+<h2>Resumo Geral</h2>
+<p>🚗 Veículos: ${veiculos.length}</p>
+<p>⛽ Total Combustível: R$ ${totalComb.toFixed(2)}</p>
+<p>🔧 Total Manutenção: R$ ${totalMan.toFixed(2)}</p>
+`;
+}
+
+listarVeiculos();
+listarMotoristas();
+listarAbastecimento();
+listarManutencao();
+show('dashboard');
+
+</script>
+
+</body>
+</html>
